@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <title>Globe Trotter</title>
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+    <div id="hud" hidden>
+      <div id="wound"></div>
+      <div id="health" class="bar" role="img" aria-label="Health"><div id="health-fill"></div></div>
+      <div id="wave"></div>
+      <div id="ammo"></div>
+      <div id="boss" hidden>
+        <div id="boss-name"></div>
+        <div class="bar"><div id="boss-fill"></div></div>
+      </div>
+      <div id="banner" aria-live="polite" hidden></div>
+      <div id="hint"></div>
+      <div id="weapons" hidden>
+        <button data-action="weapon" data-arg="0"></button>
+        <button data-action="weapon" data-arg="1"></button>
+        <button data-action="weapon" data-arg="2"></button>
+        <button data-action="weapon" data-arg="3"></button>
+      </div>
+      <div id="touch">
+        <button id="crouch" aria-pressed="false" hidden>Crouch</button>
+        <button id="guard" hidden>Dodge</button>
+      </div>
+      <div id="buttons">
+        <button data-action="mute">Sound on</button>
+        <button data-action="pause">Pause</button>
+      </div>
+    </div>
+
+    <section class="screen" id="loading">
+      <img class="logo" src="/logo.svg" alt="" />
+      <p>Opening the door through time…</p>
+      <div class="bar" role="progressbar" aria-label="Loading"><div id="loading-fill"></div></div>
+    </section>
+    <section class="screen" id="start" hidden>
+      <img class="logo" src="/logo.svg" alt="" />
+      <h1>Globe Trotter</h1>
+      <p>A fallen meteor has torn time open. Race Kumbha across the ages for its shards.</p>
+      <div class="row">
+        <button data-action="level" data-arg="0">1 · Ghats of Kashi</button>
+        <button data-action="level" data-arg="1">2 · African Savanna</button>
+        <button data-action="level" data-arg="2">3 · Antarctic Ice</button>
+        <button data-action="level" data-arg="3">4 · Roman Arena</button>
+        <button data-action="level" data-arg="4">5 · Return to Kashi</button>
+      </div>
+      <p class="help">
+        Keyboard: WASD or arrows to move, mouse to aim, left click to attack, right click or Space to block or dodge,
+        Shift to crouch, 1 to 4 to change weapon, P to pause.<br />Touch: left side moves, right side aims and attacks.
+      </p>
+      <div class="row"><button data-action="mute">Sound on</button></div>
+      <p class="small">
+        Unofficial fan game, not affiliated with the film. Music: Kevin MacLeod (incompetech.com). Animals: vinish.dev.
+        Both CC BY 4.0.
+      </p>
+    </section>
+    <section class="screen" id="story" hidden>
+      <h2 id="speaker"></h2>
+      <p id="line"></p>
+      <div class="row">
+        <button data-action="next">Continue</button>
+        <button data-action="skip">Skip</button>
+      </div>
+    </section>
+    <section class="screen" id="paused" hidden>
+      <h1>Paused</h1>
+      <div class="row">
+        <button data-action="resume">Resume</button>
+        <button data-action="menu">Level menu</button>
+      </div>
+    </section>
+    <section class="screen" id="lost" hidden>
+      <h1>Game over</h1>
+      <p>The shard slips away.</p>
+      <div class="row">
+        <button data-action="retry">Retry</button>
+        <button data-action="menu">Level menu</button>
+      </div>
+    </section>
+    <section class="screen" id="won" hidden>
+      <h1>Level complete</h1>
+      <p id="ending"></p>
+      <div class="row">
+        <button data-action="nextLevel" id="next-level">Next level</button>
+        <button data-action="retry">Play again</button>
+        <button data-action="menu">Level menu</button>
+      </div>
+    </section>
+
+    <div id="move-stick" class="stick" hidden><i></i></div>
+    <div id="aim-stick" class="stick" hidden><i></i></div>
+    <script>
+      // Models load before anything else runs, so a failure there would leave the bar stuck for ever.
+      const failed = () => {
+        const loading = document.getElementById('loading');
+        if (!loading.hidden)
+          loading.querySelector('p').textContent = 'Could not start the game. Reload, or try another browser.';
+      };
+      addEventListener('error', failed, true);
+      addEventListener('unhandledrejection', failed);
+    </script>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

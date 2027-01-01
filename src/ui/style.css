@@ -1,0 +1,238 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #2a1830;
+}
+#game {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+[hidden] {
+  display: none !important;
+}
+.stick {
+  position: fixed;
+  width: 100px;
+  height: 100px;
+  margin: -50px 0 0 -50px;
+  border: 2px solid #ffd98a88;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.stick i {
+  position: absolute;
+  left: 30px;
+  top: 30px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #ffd98aaa;
+}
+
+body {
+  font:
+    16px/1.5 Georgia,
+    serif;
+  color: #ffe9c4;
+  user-select: none;
+  -webkit-user-select: none;
+}
+button {
+  font: inherit;
+  color: #2a1830;
+  background: #ffc15e;
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 28px;
+  cursor: pointer;
+}
+button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+.screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  overflow: auto;
+  gap: 8px;
+  padding: 24px;
+  box-sizing: border-box;
+  text-align: center;
+  background: #2a1830b8;
+}
+.screen h1 {
+  margin: 0;
+  font-size: clamp(32px, 8vw, 56px);
+  color: #ffc15e;
+}
+.screen h2 {
+  margin: 0;
+  font-weight: normal;
+}
+.screen p {
+  max-width: 34em;
+  margin: 8px 0;
+}
+.help {
+  font-size: 14px;
+  opacity: 0.85;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 8px 0;
+}
+.small {
+  font-size: 12px;
+  opacity: 0.6;
+}
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  text-shadow: 0 1px 3px #000;
+}
+#health {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  width: min(240px, 40vw);
+}
+.bar {
+  height: 14px;
+  background: #0008;
+  border: 1px solid #ffd98a;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.bar div {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #d9432b, #ffb347);
+}
+#wave {
+  position: absolute;
+  left: 16px;
+  top: 36px;
+}
+#boss {
+  position: absolute;
+  left: 50%;
+  top: 72px;
+  width: min(440px, 80vw);
+  transform: translateX(-50%);
+  text-align: center;
+}
+#banner {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 30%;
+  text-align: center;
+  font-size: clamp(24px, 6vw, 40px);
+  color: #ffc15e;
+}
+#buttons {
+  position: absolute;
+  right: 16px;
+  top: 12px;
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+#buttons button {
+  padding: 6px 14px;
+  font-size: 13px;
+}
+.logo {
+  width: clamp(64px, 16vh, 120px);
+}
+#story {
+  justify-content: flex-end;
+  background: linear-gradient(transparent 55%, #1a0e20e6 80%);
+  text-shadow: 0 1px 3px #000;
+}
+#loading .bar {
+  width: min(320px, 70vw);
+}
+#loading-fill {
+  width: 0;
+  transition: width 0.2s;
+}
+#ammo {
+  position: absolute;
+  left: 16px;
+  top: 60px;
+}
+#hint {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  width: min(560px, 60vw);
+  transform: translateX(-50%);
+  text-align: center;
+  font-size: 13px;
+  opacity: 0.85;
+}
+#weapons {
+  position: absolute;
+  left: 50%;
+  bottom: 56px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+  white-space: nowrap;
+}
+#weapons button,
+#touch button {
+  padding: 8px 14px;
+  font-size: 14px;
+  background: #ffe9c4aa;
+}
+#weapons button[aria-pressed='true'],
+#touch button[aria-pressed='true'] {
+  background: #ffc15e;
+  outline: 2px solid #fff;
+}
+#touch {
+  display: none;
+  position: absolute;
+  right: 14px;
+  bottom: 150px;
+  flex-direction: column;
+  gap: 14px;
+  pointer-events: auto;
+}
+#touch button {
+  width: 76px;
+  height: 76px;
+  padding: 0;
+  touch-action: none;
+}
+@media (pointer: coarse) {
+  #touch {
+    display: flex;
+  }
+  #hint {
+    width: 90vw;
+    bottom: 4px;
+    font-size: 12px;
+  }
+}
+#wound {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(transparent 45%, #a4160acc);
+}

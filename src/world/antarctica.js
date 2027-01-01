@@ -1,0 +1,93 @@
+import * as THREE from 'three';
+import { builder, crag, createShard, glowPoints, shadowed, surface } from '../graphics/shapes.js';
+
+const spread = THREE.MathUtils.randFloatSpread;
+const between = THREE.MathUtils.randFloat;
+
+// A jagged block of ice, lumpier toward the top.
+function berg(b, x, z, size) {
+  b.add(crag(size), 0xd6efff, [x, size * 0.35, z], [spread(0.6), spread(3), spread(0.4)], [1, between(0.7, 1.5), 1]);
+  b.add(crag(size * 0.6), 0x9fd0f0, [x + size * 0.7, size * 0.2, z + size * 0.4], [spread(1), spread(3), 0]);
+  if (size > 2)
+    b.add(crag(size * 0.55), 0xeaf7ff, [x - size * 0.2, size * 1.4, z], [0, spread(3), spread(0.3)], [0.8, 2.4, 0.8]);
+}
+
+// `state.scrolling` rushes the side ice past during the sled escape.
+export function createAntarctica(scene, state) {
+  const snow = surface('plaster', 0.1, 0.7);
+  const ice = surface('stone', 0.2, 0.3);
+  ice.roughness = 0.25;
+  ice.flatShading = true;
+
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(260, 240, 60, 60).rotateX(-Math.PI / 2).translate(0, 0, -50),
+    snow,
+  );
+  const p = floor.geometry.attributes.position;
+  const colors = [];
+  const [white, blue] = [new THREE.Color(0xe8f4ff), new THREE.Color(0x9cc4e4)];
+  const color = new THREE.Color();
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i);
+    const z = p.getZ(i);
+    const patch = Math.sin(x * 0.13 + Math.sin(z * 0.07) * 2) * Math.sin(z * 0.17);
+    color.copy(white).lerp(blue, THREE.MathUtils.smoothstep(patch, 0.1, 0.8));
+    colors.push(color.r, color.g, color.b);
+  }
+  floor.geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  floor.receiveShadow = true;
+
+  const far = builder();
+  for (let x = -110; x <= 110; x += 17) berg(far, x + spread(8), between(-100, -75), between(5, 10));
+  for (let x = -40; x <= 40; x += 11) berg(far, x + spread(5), between(-42, -30), between(1.5, 3));
+
+  // Two copies of the side ice, so one can wrap round behind the other while scrolling.
+  const LENGTH = 100;
+  const side = builder();
+  for (let z = -LENGTH / 2; z < LENGTH / 2; z += 7) {
+    for (const s of [-1, 1]) {
+      berg(side, s * between(22, 30), z + spread(3), between(1.4, 3.6));
+      berg(side, s * between(34, 55), z + spread(6), between(2, 6));
+    }
+  }
+  const sides = side.geometry();
+  const belts = [0, -LENGTH].map((z) => {
+    const belt = shadowed(sides, ice);
+    belt.position.z = z;
+    scene.add(belt);
+    return belt;
+  });
+
+  const flakes = [];
+  for (let i = 0; i < 900; i++) flakes.push(spread(80), between(0, 22), between(-70, 30));
+  const snowfall = glowPoints(flakes, 0xffffff, 0.25);
+
+  const heart = createShard();
+  heart.scale.set(2.4, 5, 2.4);
+  heart.position.set(-22, 5, -62);
+
+  scene.add(floor, shadowed(far.geometry(), ice), snowfall, heart);
+
+  let time = 0;
+  return {
+    update(dt) {
+      time += dt;
+      const pos = snowfall.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        let y = pos.getY(i) - dt * 2.2;
+        let z = pos.getZ(i) + (state.scrolling ? dt * 22 : 0);
+        if (y < 0) y += 22;
+        if (z > 30) z -= 100;
+        pos.setXYZ(i, pos.getX(i) + Math.sin(time + i) * dt * 0.6, y, z);
+      }
+      pos.needsUpdate = true;
+      if (state.scrolling) {
+        for (const belt of belts) {
+          belt.position.z += dt * 15;
+          if (belt.position.z >= LENGTH) belt.position.z -= LENGTH * 2;
+        }
+      }
+      heart.rotation.y = time * 0.6;
+    },
+  };
+}

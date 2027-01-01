@@ -1,0 +1,5 @@
+dist
+public
+package-lock.json
+src/characters/clips.json
+*.md

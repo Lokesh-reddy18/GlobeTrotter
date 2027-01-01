@@ -1,0 +1,12 @@
+animals/horse.fbx, horse.jpg, reins.jpg: Microsoft Rocketbox, MIT License (see heroes/LICENSE-rocketbox.txt).
+animals/hyena.glb, enemies/golem.glb, wraith.glb, spitter.glb: Grab3D (https://grab3d.com), CC0 1.0. Simplified here.
+animals/vulture.glb: "Turkey Vulture" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0. Simplified and tinted here.
+../textures/stone*.jpg, plaster*.jpg, earth*.jpg, bark.jpg: Poly Haven (https://polyhaven.com), CC0. Toned down here.
+../textures/waternormals.jpg: from the three.js examples, MIT License.
+animals/wolf.glb, enemies/yeti.glb, knight.glb, spearman.glb, wizard.glb: Grab3D (https://grab3d.com), CC0 1.0. Simplified here.
+heroes/mandakini.fbx, mandakini-body.jpg, mandakini-head.jpg, mandakini-hair.png: Microsoft Rocketbox Female_Adult_11, MIT License.
+../music/default/*.mp3: Kevin MacLeod (https://incompetech.com), CC BY 4.0: Jalandhar (kashi), Kumasi Groove (savanna), Ice Flow (antarctica), Five Armies (rome), Volatile Reaction (finale).
+../animations/*.json: Microsoft Rocketbox animations, MIT License. Reduced to rotations and hip position.
+../../src/characters/clips.json: attack, guard and roll poses converted from the Universal Animation Library 1 and 2 by Quaternius (https://quaternius.com), CC0.
+animals/lion.glb, rhino.glb: by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0.
+heroes/rudhra.fbx, body.jpg, head.jpg: Microsoft Rocketbox Male_Adult_17, MIT License.

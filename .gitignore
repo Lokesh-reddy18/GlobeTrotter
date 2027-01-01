@@ -1,0 +1,5 @@
+node_modules/
+dist/
+.DS_Store
+# Your own tracks; only the bundled ones in default/ belong to the project.
+public/music/*.mp3
