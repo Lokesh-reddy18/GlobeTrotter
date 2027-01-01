@@ -12,3 +12,4 @@ animals/lion.glb, rhino.glb: by vinish.dev (https://vinish.dev/free-3d-models/),
 heroes/rudhra.fbx, body.jpg, head.jpg: Microsoft Rocketbox Male_Adult_17, MIT License.
 rocks/*.bin: Poly Haven (https://polyhaven.com) rock_07, rock_09, namaqualand_boulder_04, moon_rock_04, CC0. Shape only, simplified by scripts/build-rocks.mjs.
 ../textures/snow*, sand*, sandstone*, rock*, masonry*.jpg: Poly Haven snow_02, sand_01, sandstone_blocks_08, rock_face_03, old_sandstone_02, CC0. Toned down here.
+../animations/talk*.json: Microsoft Rocketbox m/f_gestic_talk_neutral_01, MIT License. Reduced by scripts/build-motion.mjs.

@@ -5,7 +5,12 @@ import { createRudhra } from '../characters/rudhra.js';
 import { createPoser, loadMotion } from '../characters/motion.js';
 import { shadowed, surface } from '../graphics/shapes.js';
 
-const femaleIdle = await loadMotion('animations/idle-female.json');
+const [femaleIdle, femaleTalk] = await Promise.all(
+  ['idle-female', 'talk-female'].map((name) => loadMotion(`animations/${name}.json`)),
+);
+
+// Plays a clip forwards then back, so it loops without a jump.
+const swing = (time, { duration }) => 1 - Math.abs(((time / duration) % 2) - 1);
 
 // The speakers stand on the level's own scenery while the camera moves between them.
 export function createStory(scene, world) {
@@ -34,6 +39,9 @@ export function createStory(scene, world) {
   const target = new THREE.Vector3();
   const wantPosition = new THREE.Vector3();
   const wantTarget = new THREE.Vector3();
+  const view = new THREE.Vector3();
+  const talk = { [NAMES.hero]: 0, [NAMES.guide]: 0, [NAMES.villain]: 0 };
+  let speaker = null;
   let time = 0;
   let cut = true;
 
@@ -43,8 +51,11 @@ export function createStory(scene, world) {
         object.visible = lines.some(([speaker]) => speaker === name);
       plinth.visible = onWater;
       cut = true;
+      speaker = null;
+      for (const name of Object.keys(talk)) talk[name] = 0;
     },
     speak(name) {
+      speaker = name;
       const { at, height, distance } = cast[name];
       // Aim low so the speaker sits above the text.
       wantTarget.set(at[0], height * 0.48, at[2]);
@@ -56,7 +67,11 @@ export function createStory(scene, world) {
       cut = false;
       position.lerp(wantPosition, ease);
       target.lerp(wantTarget, ease);
-      world.look(position, target);
+      for (const name of Object.keys(talk))
+        talk[name] = THREE.MathUtils.damp(talk[name], name === speaker ? 1 : 0, 3, dt);
+      // A slow hand-held drift keeps the shot alive.
+      view.set(Math.sin(time * 0.23) * 0.25, Math.sin(time * 0.31) * 0.1, Math.sin(time * 0.17) * 0.2).add(position);
+      world.look(view, target);
       rudhra.update(dt, {
         stance: 'stand',
         pace: 0,
@@ -65,9 +80,13 @@ export function createStory(scene, world) {
         blocking: false,
         crouched: false,
         loaded: false,
+        talk: talk[NAMES.hero],
+        talkPhase: swing(time, femaleTalk),
       });
-      kumbha.animate(time * 0.4);
+      kumbha.animate(time);
+      kumbha.gesture(time, talk[NAMES.villain]);
       poseMandakini(femaleIdle, time / femaleIdle.duration);
+      poseMandakini(femaleTalk, swing(time, femaleTalk), talk[NAMES.guide]);
     },
     close() {
       for (const { object } of Object.values(cast)) object.visible = false;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -147,6 +148,10 @@ export function createScene(canvas) {
   // Too costly for a phone's GPU.
   bloom.enabled = !touch;
   composer.addPass(new RenderPass(scene, camera));
+  // Softens everything but the speaker in story scenes.
+  const focus = new BokehPass(scene, camera, { aperture: 0.0012, maxblur: 0.006 });
+  focus.enabled = false;
+  composer.addPass(focus);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
@@ -191,6 +196,8 @@ export function createScene(canvas) {
     },
     // Close-up for story scenes.
     look(position, target) {
+      focus.enabled = !touch;
+      focus.uniforms.focus.value = position.distanceTo(target);
       camera.position.copy(position);
       camera.lookAt(target);
       sky.position.copy(camera.position);
@@ -200,6 +207,7 @@ export function createScene(canvas) {
       camera.position.y += THREE.MathUtils.randFloatSpread(amount * 0.7);
     },
     follow(player, riding, close) {
+      focus.enabled = false;
       // Shadows are sharpest in a small box, so the box travels with the player.
       sun.target.position.set(player.x, 0, player.z - 6);
       sun.position.copy(sun.target.position).add(SUN);

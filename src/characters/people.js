@@ -22,8 +22,17 @@ function humanoid(source, height, stride, { tint, weapon, strike, thrown, flash 
   const up = new THREE.Vector3(0, 1, 0);
   const grip = new THREE.Vector3();
   if (weapon) group.add(weapon);
+  // Talking with the free hand, for story scenes; `weight` 0 hangs it by the side.
+  const gesture = (time, weight) => {
+    const blend = (rest, raised) => rest.map((v, i) => v + (raised[i] - v) * weight);
+    const [upper, fore, hand] = ['LeftArm', 'LeftForeArm', 'LeftHand'].map((name) => findBone(body.model, name));
+    aimBone(group, upper, fore, blend([0.3, -1, 0], [0.55 + Math.sin(time * 1.3) * 0.2, -0.7, 0.4]));
+    const lift = 0.1 + Math.sin(time * 2.1) * 0.35 + Math.sin(time * 0.7) * 0.2;
+    aimBone(group, fore, hand, blend([0.15, -1, 0.25], [0.15, lift, 0.8]));
+  };
   return {
     group,
+    gesture,
     // `attack` runs 0 → 1 through a blow, landing about halfway.
     animate(time, attack = 0, drift = 0) {
       gait.step(time, drift);

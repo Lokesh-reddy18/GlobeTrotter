@@ -14,19 +14,29 @@ const ARMS = {
     [0.55, 0.75, 0.1],
     [0.12, 1, 0.15],
   ],
+  out: [
+    [1, -0.15, 0.1],
+    [0.6, 0.75, 0.25],
+  ],
+  clap: [
+    [0.25, -0.6, 0.65],
+    [-0.75, 0.35, 0.6],
+  ],
 };
 const POSES = [
   ['down', 'down'],
   ['up', 'down'],
   ['up', 'up'],
+  ['clap', 'clap'],
+  ['out', 'down'],
 ];
-const TUNICS = [0xffffff, 0xffb8a0, 0xbcd0ff, 0xffe2a8, 0xd8c0f0];
+// Dyed wool and linen, one to each kind of spectator.
+const CLOTHS = [0x8a2f25, 0xb0793a, 0x5e6b45, 0x3f5572, 0xcdbd9a, 0x6d4a66, 0x7a5236, 0xa8a196, 0x35625e, 0x9c4f2e];
 
-// Their own dark clothes vanish against the stands, so they are dressed in pale cloth that each seat tints.
-const cloth = new THREE.MeshStandardMaterial({ color: 0xf4ead8, roughness: 1 });
-const dress = (material) => (material.map?.image?.src?.includes('body') ? cloth : material);
-
-function people() {
+// Their own dark clothes vanish against the stands, so they are dressed in the cloth of their kind.
+function people(color) {
+  const cloth = new THREE.MeshStandardMaterial({ color, roughness: 1 });
+  const dress = (material) => (material.map?.image?.src?.includes('body') ? cloth : material);
   const hero = createRudhra();
   hero.update(0, {
     stance: 'stand',
@@ -82,24 +92,20 @@ export function createCrowd(renderer, seats) {
   const geometry = new THREE.PlaneGeometry(0.93, 1.74).translate(0, 0.87, 0);
   const rows = Array.from({ length: kinds }, (_, kind) => {
     const taken = seats.filter((_, i) => (i * 7) % kinds === kind);
-    const material = new THREE.MeshBasicMaterial({ alphaTest: 0.5, visible: false });
+    // Lit like everything else, so the stands take on the sun's colour and the haze.
+    const material = new THREE.MeshLambertMaterial({ alphaTest: 0.5, visible: false });
     const mesh = new THREE.InstancedMesh(geometry, material, taken.length);
     taken.forEach(([x, y, z], i) => {
       mesh.setMatrixAt(i, matrix.makeTranslation(x, y, z));
-      mesh.setColorAt(i, tint.set(TUNICS[(i + kind) % TUNICS.length]));
+      mesh.setColorAt(i, tint.setScalar(0.65 + ((i * 13 + kind * 5) % 9) / 22));
     });
     group.add(mesh);
-    return { mesh, taken, cheering: kind % POSES.length };
+    return { mesh, taken, pose: kind % POSES.length };
   });
 
   texturesReady().then(() => {
-    const figures = POSES.map(people);
-    rows.forEach(({ mesh }, kind) => {
-      mesh.material.map = snapshot(
-        renderer,
-        figures[kind % POSES.length][Math.floor(kind / POSES.length)],
-        POSES[kind % POSES.length],
-      );
+    rows.forEach(({ mesh, pose }, kind) => {
+      mesh.material.map = snapshot(renderer, people(CLOTHS[kind])[Math.floor(kind / POSES.length)], POSES[pose]);
       mesh.material.visible = true;
       mesh.material.needsUpdate = true;
     });
@@ -107,13 +113,16 @@ export function createCrowd(renderer, seats) {
 
   return {
     group,
-    // Those with raised arms bounce.
+    // Cheering rolls round the stands in a wave; in between, each shifts in their own time.
     update(time) {
-      for (const { mesh, taken, cheering } of rows) {
-        if (!cheering) continue;
-        taken.forEach(([x, y, z], i) =>
-          mesh.setMatrixAt(i, matrix.makeTranslation(x, y + Math.max(0, Math.sin(time * 6 + i)) * 0.18 * cheering, z)),
-        );
+      for (const { mesh, taken, pose } of rows) {
+        // The first pose has both arms down, and stays seated.
+        if (!pose) continue;
+        taken.forEach(([x, y, z], i) => {
+          const wave = Math.max(0, Math.sin(Math.atan2(x, z) * 2 - time * 1.6)) ** 4;
+          const hop = Math.abs(Math.sin(time * 7 + i)) * wave * 0.4 + Math.max(0, Math.sin(time * 2 + i * 1.7)) * 0.05;
+          mesh.setMatrixAt(i, matrix.makeTranslation(x, y + hop, z));
+        });
         mesh.instanceMatrix.needsUpdate = true;
       }
     },

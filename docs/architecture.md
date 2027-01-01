@@ -32,7 +32,7 @@ src/
   ui/            HUD, menus and styles
 public/
   models/        heroes/, animals/, enemies/, rocks/ (built by scripts/build-rocks.mjs) and CREDITS.txt
-  animations/    captured movement, reduced to JSON
+  animations/    captured movement, reduced to JSON (talk*.json by scripts/build-motion.mjs)
   textures/      stone, masonry, sandstone, sand, snow, rock, earth, plaster, bark, water
   music/         default/ tracks; your own files go beside that folder
 test/            rules, hit checks, asset paths

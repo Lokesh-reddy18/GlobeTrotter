@@ -16,9 +16,9 @@ async function loadModel() {
   return model;
 }
 
-const [source, idle, walk, run, crouch] = await Promise.all([
+const [source, idle, walk, run, crouch, talking] = await Promise.all([
   loadModel(),
-  ...['idle', 'walk', 'run', 'crouch'].map((name) => loadMotion(`animations/${name}.json`)),
+  ...['idle', 'walk', 'run', 'crouch', 'talk'].map((name) => loadMotion(`animations/${name}.json`)),
 ]);
 const SLASHES = [clips.slash1, clips.slash2, clips.slash3];
 const [ready] = clips.ready.frames;
@@ -267,6 +267,8 @@ export function createRudhra() {
         loaded,
         lean: tilt = 0,
         hit = 0,
+        talk = 0,
+        talkPhase = 0,
       },
     ) {
       time += dt;
@@ -286,6 +288,7 @@ export function createRudhra() {
         pose(crouch, time / crouch.duration);
       } else {
         pose(idle, time / idle.duration);
+        pose(talking, talkPhase, talk);
         const running = THREE.MathUtils.smoothstep(speed, paceOf(walk), paceOf(run));
         const length = THREE.MathUtils.lerp(walk.distance, run.distance, running) * source.scale.x;
         // Matching the stride to the ground covered stops the feet sliding.
