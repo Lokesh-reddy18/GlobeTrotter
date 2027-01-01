@@ -3,6 +3,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { findBone, loadFbx, loadGlb, textured } from '../core/assets.js';
 import { COLORS as C } from '../config/palette.js';
 import { glow } from '../graphics/shapes.js';
+import { drape } from './saree.js';
 
 const horseCoat = textured('models/animals/horse.jpg');
 const reins = textured('models/animals/reins.jpg');
@@ -35,6 +36,8 @@ export const [horse, mandakini, ...glbs] = await Promise.all([
   ),
   ...GLB.map((name) => loadGlb(`models/${name}.glb`)),
 ]);
+
+drape(mandakini);
 
 export const [wraith, spitter, golem, hyena, vulture, rhino, wolf, yeti, knight, spearman, wizard, lion] = glbs;
 
