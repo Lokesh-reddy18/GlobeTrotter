@@ -17,12 +17,18 @@ const euler = new THREE.Euler();
 export function builder() {
   const parts = [];
   return {
-    add(shape, color, [x = 0, y = 0, z = 0] = [], [rx = 0, ry = 0, rz = 0] = [], [sx = 1, sy = 1, sz = 1] = []) {
+    add(
+      shape,
+      color,
+      [x = 0, y = 0, z = 0] = [],
+      [rx = 0, ry = 0, rz = 0, order = 'XYZ'] = [],
+      [sx = 1, sy = 1, sz = 1] = [],
+    ) {
       const geometry = shape.index ? shape.toNonIndexed() : shape;
       geometry.deleteAttribute('uv');
       matrix.compose(
         new THREE.Vector3(x, y, z),
-        rotation.setFromEuler(euler.set(rx, ry, rz)),
+        rotation.setFromEuler(euler.set(rx, ry, rz, order)),
         new THREE.Vector3(sx, sy, sz),
       );
       geometry.applyMatrix4(matrix);
@@ -54,28 +60,32 @@ export function surface(file, repeat, relief = 0.8) {
   const grain = tiling(file);
   const bumps = relief ? tiling(`${file}_normal`) : null;
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
+  const slide = { value: 0 };
+  material.userData.slide = slide;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
       grain: { value: grain },
       bumps: { value: bumps },
       repeat: { value: repeat },
       relief: { value: relief },
+      slide,
     });
     shader.vertexShader = `varying vec3 vAt;\n${shader.vertexShader}`.replace(
       '#include <project_vertex>',
       '#include <project_vertex>\nvAt = (modelMatrix * vec4(transformed, 1.0)).xyz;',
     );
     shader.fragmentShader =
-      `uniform sampler2D grain;\nuniform sampler2D bumps;\nuniform float repeat;\nuniform float relief;\nvarying vec3 vAt;\n${shader.fragmentShader}`
+      `uniform sampler2D grain;\nuniform sampler2D bumps;\nuniform float repeat;\nuniform float relief;\nuniform float slide;\nvarying vec3 vAt;\n${shader.fragmentShader}`
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
         vec3 face = abs(normalize(cross(dFdx(vAt), dFdy(vAt))));
+        vec3 at = vAt - vec3(0.0, 0.0, slide);
         face = pow(face, vec3(4.0));
         face /= face.x + face.y + face.z;
-        diffuseColor.rgb *= 1.4 * (texture2D(grain, vAt.zy * repeat).rgb * face.x
-          + texture2D(grain, vAt.xz * repeat).rgb * face.y
-          + texture2D(grain, vAt.xy * repeat).rgb * face.z);`,
+        diffuseColor.rgb *= 1.4 * (texture2D(grain, at.zy * repeat).rgb * face.x
+          + texture2D(grain, at.xz * repeat).rgb * face.y
+          + texture2D(grain, at.xy * repeat).rgb * face.z);`,
         )
         // Darker grain is a little smoother, so light catches the surface unevenly.
         .replace(
@@ -86,9 +96,9 @@ export function surface(file, repeat, relief = 0.8) {
         .replace(
           '#include <normal_fragment_maps>',
           relief
-            ? `vec2 tx = texture2D(bumps, vAt.zy * repeat).xy * 2.0 - 1.0;
-          vec2 ty = texture2D(bumps, vAt.xz * repeat).xy * 2.0 - 1.0;
-          vec2 tz = texture2D(bumps, vAt.xy * repeat).xy * 2.0 - 1.0;
+            ? `vec2 tx = texture2D(bumps, at.zy * repeat).xy * 2.0 - 1.0;
+          vec2 ty = texture2D(bumps, at.xz * repeat).xy * 2.0 - 1.0;
+          vec2 tz = texture2D(bumps, at.xy * repeat).xy * 2.0 - 1.0;
           vec3 tilt = vec3(0.0, tx.y, tx.x) * face.x + vec3(ty.x, 0.0, ty.y) * face.y + vec3(tz, 0.0) * face.z;
           normal = normalize(normal + mat3(viewMatrix) * tilt * relief);`
             : '',

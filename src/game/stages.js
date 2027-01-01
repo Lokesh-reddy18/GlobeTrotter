@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { levelByKey } from '../config/levels.js';
+import { createRopeBorder } from '../world/border.js';
 import { createBoss } from '../bosses/guardian.js';
 import { createGladiator, createSpearThrower } from '../characters/people.js';
 import { createHyena, createOwl, createVulture, createWolf, createWraith } from '../characters/monsters.js';
@@ -29,6 +31,11 @@ function scenery(world, ...builders) {
 }
 
 export function createStages(world, { sound, effects, attacks }) {
+  // Further out at bow and stern, where the boat reaches well past its own position.
+  const rope = (key) => (group) => {
+    const { halfWidth, minZ, maxZ } = levelByKey(key).arena;
+    createRopeBorder(group, { halfWidth, minZ: minZ - 1.4, maxZ: maxZ + 1.4 });
+  };
   const ice = { scrolling: false };
   const terrace = scenery(world, createTerrace);
   const flock = scenery(world, createFlock);
@@ -40,7 +47,7 @@ export function createStages(world, { sound, effects, attacks }) {
   // What differs between levels, in the same order as LEVELS in config/levels.js.
   const stages = [
     {
-      scenery: scenery(world, createWater, createGhats, createFloatingDiyas),
+      scenery: scenery(world, createWater, createGhats, createFloatingDiyas, rope('kashi')),
       mood: 'dusk',
       birds: true,
       boss: createBoss(world.scene, sound, effects),
@@ -90,7 +97,7 @@ export function createStages(world, { sound, effects, attacks }) {
       },
     },
     {
-      scenery: scenery(world, createWater, createGhats),
+      scenery: scenery(world, createWater, createGhats, rope('finale')),
       mood: 'dusk',
       birds: true,
       boss: createKumbhaBoss(world.scene, sound, effects, attacks),

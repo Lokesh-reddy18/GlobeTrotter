@@ -17,6 +17,7 @@ import {
   windy,
 } from '../graphics/shapes.js';
 import { flat, lumpy, round } from './rocks.js';
+import { createFence } from './border.js';
 
 const { halfWidth, minZ, maxZ } = levelByKey('savanna').arena;
 const spread = THREE.MathUtils.randFloatSpread;
@@ -345,6 +346,8 @@ export function createSavanna(scene) {
     glowPoints(torches, C.saffron, 3),
     heart,
   );
+
+  createFence(scene, levelByKey('savanna').arena);
 
   let time = 0;
   return {

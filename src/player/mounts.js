@@ -92,6 +92,8 @@ export function createSled() {
     b.add(cylinder(0.04, 0.04, 1.2), C.wood, [side * 0.42, 1.0, 0.42], [-0.25, 0, 0]);
   }
   b.add(box(1.1, 0.07, 1.9), C.wood, [0, 0.45, -0.65]);
+  // Something to stand on: the runners sit wider than the musher's feet.
+  b.add(box(1.16, 0.06, 0.75), C.woodDark, [0, 0.1, 0.78]);
   b.add(box(0.8, 0.4, 0.9), C.leather, [0, 0.72, -0.9]);
   b.add(box(1.0, 0.08, 0.08), C.gold, [0, 1.57, 0.3]);
 
@@ -100,10 +102,10 @@ export function createSled() {
   const rider = createRider('sled', 0.12);
   rider.object.position.z = 0.75;
   const places = [
-    [-0.7, -3.2],
-    [0.7, -3.2],
-    [-0.7, -4.9],
-    [0.7, -4.9],
+    [-0.8, -3.4],
+    [0.8, -3.4],
+    [-0.8, -6],
+    [0.8, -6],
   ];
   const dogs = places.map(([x, z], i) => {
     const dog = createSledDog();

@@ -15,7 +15,8 @@ export const WEAPONS = {
 
 export const FOOT = { speed: 6.5, crouchSpeed: 3.5, dodgeSpeed: 13, dodgeTime: 0.5, dodgeSafe: 0.6, dodgeCooldown: 1 };
 
-export const SLED = { speed: 11, grip: 2.2 };
+// `scroll` is how fast the ice rushes past during the escape.
+export const SLED = { speed: 11, grip: 2.2, scroll: 15 };
 
 // How close (in the open, or crouched) an unaware animal notices the player, and the bonus for a sneak hit.
 export const STEALTH = { sight: 14, crouchSight: 6, packRange: 9, sneakBonus: 3 };

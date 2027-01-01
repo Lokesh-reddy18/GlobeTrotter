@@ -26,7 +26,7 @@ src/
   bosses/        one file per boss, all with the same functions, and the shard they leave
   hazards/       one file per level twist, and the sled escape
   characters/    hero, rower, people, animals and monsters: loading and animation
-  world/         camera, lights, sky moods, one file per place
+  world/         camera, lights, sky moods, one file per place, the arena borders
   graphics/      shape helpers and materials, hit effects, small meshes
   audio/         sound effects generated in code, background music
   ui/            HUD, menus and styles

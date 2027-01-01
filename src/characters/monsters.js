@@ -159,7 +159,8 @@ export function createSledDog() {
   const group = new THREE.Group();
   group.add(body.model);
   const mixer = playClip(body.model, wolf.animations, 'run');
-  return { group, animate: (time) => mixer.setTime(time) };
+  // Faster than recorded, so the paws keep up with the ice rushing past.
+  return { group, animate: (time) => mixer.setTime(time * 1.4) };
 }
 
 export function createOwl() {

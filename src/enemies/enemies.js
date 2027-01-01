@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { PLAYER, STEALTH } from '../config/tuning.js';
+import { PLAYER, SLED, STEALTH } from '../config/tuning.js';
 import { createSpearMesh, createWarningRing } from '../graphics/meshes.js';
 import { COLORS } from '../config/palette.js';
 import { glow, discard } from '../graphics/shapes.js';
@@ -284,6 +284,8 @@ export function createEnemies(scene, sound, effects) {
         const { group } = body.model;
         body.age += dt;
         group.position.addScaledVector(body.knock, dt);
+        // A beast felled behind the sled is left behind with the ice.
+        if (level.scroll) group.position.z += SLED.scroll * dt;
         body.knock.multiplyScalar(Math.exp(-4 * dt));
         // Those with a death clip fall by it; the rest topple.
         const lasts = body.dies ? body.dies + 0.6 : FALL_TIME;

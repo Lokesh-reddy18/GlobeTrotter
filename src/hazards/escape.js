@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { distance } from '../core/geometry.js';
+import { SLED } from '../config/tuning.js';
 import { shadowed, discard } from '../graphics/shapes.js';
 import { ICE_ROCKS, iceSurface, rockGeometry } from '../world/rocks.js';
 import { basic, flat, ragged } from './shared.js';
 
 // The sled escape: the sled stays near the middle while ice and rubble rush past it.
 export function createEscape(scene) {
-  const SPEED = 15;
   const ice = iceSurface();
   const water = basic(0x06283c, 0.95);
   let obstacles = [];
@@ -27,7 +27,7 @@ export function createEscape(scene) {
         obstacles.push({ mesh, radius, hole, struck: false });
       }
       obstacles = obstacles.filter((item) => {
-        item.mesh.position.z += SPEED * dt;
+        item.mesh.position.z += SLED.scroll * dt;
         if (!item.struck && distance(item.mesh.position, player) < item.radius + 0.8) {
           item.struck = true;
           hurt(item.hole ? 10 : 8);
