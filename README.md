@@ -4,7 +4,7 @@ A five-level 3D action game for the browser. A fallen meteor has torn time open,
 
 Built with [Three.js](https://threejs.org) and [Vite](https://vite.dev). It runs on desktop and phone, with no server, account or saved data.
 
-> Unofficial fan game, not affiliated with the film *Varanasi*. It uses some character names; the story and character designs are original.
+**Play it:** [globe-trotter-eta.vercel.app](https://globe-trotter-eta.vercel.app)
 
 ![Rudhra fights the meteor guardian from a boat on the Ganga](docs/screenshots/kashi.jpg)
 
@@ -36,6 +36,13 @@ All levels are open from the start.
 | **Roman Arena** | **Return to Kashi** |
 | ![Twin lions in the arena](docs/screenshots/rome.jpg) | ![Kumbha over the river](docs/screenshots/finale.jpg) |
 
+## Look and feel
+
+- Each level is lit from its own sky, with bloom, a soft vignette and textured rock, ice, sand and stone.
+- People and animals walk, run, turn, flinch and fall at a pace that matches how they move. The boat, horse and sled lean and throw up spray, dust and snow.
+- Each fighting ground has a visible edge: a rope line in Kashi, a stake fence on the savanna, an ice ridge in Antarctica and the arena wall in Rome.
+- Story scenes have talking gestures, soft focus and a cheering crowd.
+
 ## Controls
 
 | Action | Keyboard and mouse | Touch |
@@ -65,9 +72,3 @@ The game plays `public/music/<name>.mp3` if that file exists, otherwise the bund
 ## Deploying
 
 Vercel detects Vite by itself (build `npm run build`, output `dist`). No config file is needed.
-
-## Credits
-
-Models, animations, textures and music come from others. Every source and licence is listed in [public/models/CREDITS.txt](public/models/CREDITS.txt).
-
-Music by Kevin MacLeod ([incompetech.com](https://incompetech.com)): Jalandhar, Kumasi Groove, Ice Flow, Five Armies, Volatile Reaction. Animals by [vinish.dev](https://vinish.dev/free-3d-models/). Both are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), so keep these credits (also on the start screen) if you publish.
