@@ -1,19 +1,26 @@
 # Globe Trotter
 
-Unofficial fan game, not affiliated with the film *Varanasi*. It uses some character names; story, designs, art and sound are original.
+A five-level 3D action game for the browser. A fallen meteor has torn time open, and Rudhra races Kumbha across the ages for its shards.
 
-## Run
+Built with [Three.js](https://threejs.org) and [Vite](https://vite.dev). It runs on desktop and phone, with no server, account or saved data.
+
+> Unofficial fan game, not affiliated with the film *Varanasi*. It uses some character names; the story and character designs are original.
+
+![Rudhra fights the meteor guardian from a boat on the Ganga](docs/screenshots/kashi.jpg)
+
+## Quick start
+
+Needs Node.js 20.19+ or 22.12+.
 
 ```sh
 npm install
 npm run dev              # open the printed URL
 npm run dev -- --host    # also reachable from a phone on the same Wi-Fi
-npm test                 # game-rule tests
-npm run build            # production files in dist/
-npm run preview          # serve dist/
 ```
 
-**Levels** (all open from the start; nothing is saved):
+## Levels
+
+All levels are open from the start.
 
 | | Place | How you play | Boss | Twist |
 |---|---|---|---|---|
@@ -23,74 +30,44 @@ npm run preview          # serve dist/
 | 4 | Roman Arena | sword and shield | two lions | spikes and blades |
 | 5 | Return to Kashi | all four weapons | Kumbha, three forms | each form fears one weapon |
 
-**Controls:** WASD or arrows move, mouse aims, left click attacks, right click or Space blocks (sword) or dodges, Shift crouches, 1–4 change weapon, P pauses. On phones the left half moves, the right half aims and attacks, and buttons cover block/dodge, crouch and weapons.
+| African Savanna | Antarctic Ice |
+|---|---|
+| ![Vultures and hyenas close in on the savanna](docs/screenshots/savanna.jpg) | ![The yeti on cracking ice](docs/screenshots/antarctica.jpg) |
+| **Roman Arena** | **Return to Kashi** |
+| ![Twin lions in the arena](docs/screenshots/rome.jpg) | ![Kumbha over the river](docs/screenshots/finale.jpg) |
+
+## Controls
+
+| Action | Keyboard and mouse | Touch |
+|---|---|---|
+| Move | WASD or arrows | left side of the screen |
+| Aim and attack | mouse, left click | right side of the screen |
+| Block (sword) or dodge | right click or Space | button |
+| Crouch | Shift | button |
+| Change weapon | 1 to 4 | weapon bar |
+| Pause | P | button |
+
+## Development
+
+| Command | What it does |
+|---|---|
+| `npm run check` | lint, format check, tests and build. Run it before pushing. |
+| `npm test` | tests for the rules, hit checks and asset paths |
+| `npm run lint` / `npm run format` | ESLint / Prettier |
+| `npm run build` / `npm run preview` | production files in `dist/` / serve them |
+
+How the code is laid out, how a frame runs and how to add a level: [docs/architecture.md](docs/architecture.md).
 
 ## Music
 
-The game plays `public/music/<name>.mp3` if that file exists, otherwise the bundled track in `public/music/default/`. Names: `kashi`, `savanna`, `antarctica`, `rome`, `finale`.
+The game plays `public/music/<name>.mp3` if that file exists, otherwise the bundled track in `public/music/default/`. Names: `kashi`, `savanna`, `antarctica`, `rome`, `finale`. Your own files are ignored by git, but `npm run build` copies them into `dist/`, so do not publish a build that holds music you have no right to share.
 
-`npm run build` copies your own files into `dist/`, so do not publish a build that holds music you have no right to share.
+## Deploying
 
-Bundled tracks, by Kevin MacLeod ([incompetech.com](https://incompetech.com)), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): Jalandhar, Kumasi Groove, Ice Flow, Five Armies, Volatile Reaction. Keep this credit (it is also on the start screen) if you publish.
+Vercel detects Vite by itself (build `npm run build`, output `dist`). No config file is needed.
 
-**Deploying later:** Vercel detects Vite by itself (build `npm run build`, output `dist`). No config file is needed.
+## Credits
 
-## How it fits together (for an Android developer)
+Models, animations, textures and music come from others. Every source and licence is listed in [public/models/CREDITS.txt](public/models/CREDITS.txt).
 
-| Here | Roughly in Android |
-|---|---|
-| `index.html` + `src/style.css` | layout XML and styles, for menus and HUD |
-| `<canvas>` | a `SurfaceView` that Three.js draws into |
-| `src/main.js` | Activity + ViewModel: creates everything, owns the screen state, runs the loop |
-| `setAnimationLoop` | `Choreographer` frame callback |
-| `update(dt)` | what each object does per frame; `dt` is seconds since the last one |
-
-Three.js words: a **scene** is the list of things to draw, a **camera** is the viewpoint, and a **mesh** is a shape (geometry) plus a look (material). A **Group** moves several meshes together, like a `ViewGroup`.
-
-To add a level: add an entry to `LEVELS` in `config/levels.js`, then a matching entry in `game/stages.js` with its scenery, enemies, boss and hazards, and a button in `index.html`.
-
-One frame, in `step()` in `main.js`: player → enemies → weapons → boss and its attacks → hazards → check for wave cleared, win or loss. Then the scene is rendered.
-
-## Project layout
-
-```
-src/
-  main.js        creates everything, owns the screen state, runs the loop
-  config/        levels.js (waves, story lines), tuning.js (numbers), palette.js (colours). Start here.
-  core/          asset loading, input (keyboard, mouse, touch), geometry helpers
-  game/          rules (unit-tested, no graphics), per-level stages, story scenes
-  player/        player movement and defence; boat, horse, foot, sled; the rider
-  combat/        weapons, arrows, telegraphed boss attacks
-  enemies/       wave enemies: rush, shoot or dive, stealth and shields
-  bosses/        one file per boss, all with the same functions, and the shard they leave
-  hazards/       one file per level twist, and the sled escape
-  characters/    hero, rower, people, animals and monsters: loading and animation
-  world/         camera, lights, sky moods, one file per place
-  graphics/      shape helpers and materials, hit effects, small meshes
-  audio/         sound effects generated in code, background music
-  ui/            HUD, menus and styles
-public/
-  models/        heroes/, animals/, enemies/ and CREDITS.txt
-  animations/    captured movement clips
-  textures/      stone, plaster, earth, bark, water
-  music/         default/ tracks; your own files go beside that folder
-test/            rule tests
-```
-
-File names are kebab-case, each module exports `create…` functions, and imports are relative.
-
-```sh
-npm run lint      # ESLint
-npm run format    # Prettier
-npm run check     # lint, format check, tests and build
-```
-
-`graphics/shapes.js` merges many small shapes into one mesh. A phone pays per mesh drawn (a "draw call") far more than per triangle, so hundreds of steps and diyas stay cheap. A merged mesh cannot move in parts, so anything animated (oars, flags) is kept separate.
-
-## Hero model
-
-`public/models/heroes/` holds Male_Adult_17 from [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), MIT licensed (notice in `LICENSE-rocketbox.txt` there). The textures are shrunk to 1024px and the hoodie is repainted as a leather jacket. Hair, bow and quiver are made in code.
-
-## Other assets
-
-Sources and licences are listed in `public/models/CREDITS.txt`. The vulture is CC BY 4.0, so keep its credit if you publish.
+Music by Kevin MacLeod ([incompetech.com](https://incompetech.com)): Jalandhar, Kumasi Groove, Ice Flow, Five Armies, Volatile Reaction. Animals by [vinish.dev](https://vinish.dev/free-3d-models/). Both are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), so keep these credits (also on the start screen) if you publish.

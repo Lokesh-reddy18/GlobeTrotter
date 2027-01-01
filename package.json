@@ -1,5 +1,6 @@
 {
   "name": "globe-trotter",
+  "description": "Five-level 3D browser action game built with Three.js and Vite.",
   "private": true,
   "type": "module",
   "scripts": {
@@ -20,5 +21,12 @@
     "globals": "^17.15.1",
     "prettier": "^3.10.3",
     "vite": "^8.4.6"
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Lokesh-reddy18/globe-trotter.git"
   }
 }
