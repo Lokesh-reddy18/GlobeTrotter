@@ -218,16 +218,20 @@ export function createRudhra() {
   const along = new THREE.Vector3();
   const vertical = new THREE.Vector3(0, 1, 0);
   const turn = new THREE.Quaternion();
+  const axis = new THREE.Vector3();
+  const sideways = new THREE.Vector3(1, 0, 0);
   let time = 0;
   let gait = 0;
   let stride = 0;
   let moving = 0;
   let twist = 0;
 
-  // Turns `bone` about the vertical, keeping whatever pose it already has.
-  function swivel(bone, angle) {
+  // Turns `bone` about an axis of the rider's own frame (vertical unless said), keeping its pose.
+  function swivel(bone, angle, about = vertical) {
     bone.updateWorldMatrix(true, false);
-    bone.getWorldQuaternion(world).premultiply(turn.setFromAxisAngle(vertical, angle));
+    object.getWorldQuaternion(parentWorld);
+    turn.setFromAxisAngle(axis.copy(about).applyQuaternion(parentWorld), angle);
+    bone.getWorldQuaternion(world).premultiply(turn);
     bone.parent.getWorldQuaternion(parentWorld).invert();
     bone.quaternion.copy(parentWorld.multiply(world));
   }
@@ -262,6 +266,7 @@ export function createRudhra() {
         crouched,
         loaded,
         lean: tilt = 0,
+        hit = 0,
       },
     ) {
       time += dt;
@@ -293,7 +298,8 @@ export function createRudhra() {
       // No captured clips for these: riding, on the sled, and creeping while crouched.
       const creeping = crouched && speed > 0.4;
       if (!standing || creeping) {
-        gait += dt * 7;
+        // Steps keep pace with the ground covered, and the hips bob with them.
+        gait += dt * (creeping ? speed * 2.2 : 7);
         const { thigh, calf } = LEGS[crouched ? 'crouch' : stance];
         for (const [side, x] of [
           ['L', 1],
@@ -328,9 +334,14 @@ export function createRudhra() {
       const mix = (key, rest) => (acting ? frame[key].map((v, i) => rest[i] + (v - rest[i]) * blend) : frame[key]);
       let grip = null;
 
+      // After loosing, the hand flicks back past the ear, reaches to the string, then draws.
+      const follow = 1 - THREE.MathUtils.smoothstep(swing, 0.15, 0.4);
+      const draw = swing < 0.15 ? 1 : THREE.MathUtils.smoothstep(swing, 0.5, 1);
       if (weapon === 'bow') {
-        const draw = swing;
-        arm('L', [0.12, -0.02, 1], [-0.08, 0, 1]);
+        // An archer stands side-on with the face to the target.
+        swivel(bones.Spine1, -0.55);
+        swivel(bones.Head, 0.55);
+        arm('L', [0.12, -0.02 + follow * 0.08, 1], [-0.08, follow * 0.1, 1]);
         arm('R', [-1, 0.05, 0.55 - draw * 0.65], [0.85, 0.22, 0.75 - draw * 0.35]);
       } else if (weapon === 'spear' && !acting) {
         arm('L', [0.35, -0.25 - sway, 0.9], [0.1, -sway, 1]);
@@ -369,7 +380,13 @@ export function createRudhra() {
         arm('R', turned(tumble.ru), turned(tumble.rf));
         grip = turned(tumble.grip);
       } else {
-        model.position.y = 0;
+        model.position.y = creeping ? Math.abs(Math.cos(gait)) * 0.05 : 0;
+      }
+
+      // A blow knocks the chest and head back.
+      if (hit > 0) {
+        swivel(bones.Spine1, -hit * 0.35, sideways);
+        swivel(bones.Head, -hit * 0.25, sideways);
       }
 
       object.updateWorldMatrix(true, true);
@@ -382,7 +399,9 @@ export function createRudhra() {
       bow.wood.position.z += 0.06;
       object.worldToLocal(bones.RHand.getWorldPosition(hand)).sub(bow.wood.position);
       const string = bow.string.geometry.attributes.position;
-      string.setXYZ(1, hand.x * swing, hand.y * swing, Math.min(-0.16, -0.16 * (1 - swing) + hand.z * swing));
+      // The string is straight until the hand is back on it.
+      const pull = swing >= 0.5 ? THREE.MathUtils.smoothstep(swing, 0.5, 0.65) : 0;
+      string.setXYZ(1, hand.x * pull, hand.y * pull, Math.min(-0.16, -0.16 * (1 - pull) + hand.z * pull));
       string.needsUpdate = true;
 
       place(held.spear, bones.RHand, [0, 0.05, 1]);

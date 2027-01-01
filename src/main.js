@@ -218,6 +218,7 @@ function hurt(amount, from) {
   }
   if (!damage(game, amount, stage.boss.health())) return;
   sound.play('hurt');
+  player.flinch();
   effects.burst(player.position, COLORS.red, 8);
   effects.impact(0.6);
   ui.wince();

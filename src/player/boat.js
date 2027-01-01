@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { COLORS as C } from '../config/palette.js';
 import { box, builder, cylinder, glow, glowing, rock, shadowed, solid, surface } from '../graphics/shapes.js';
+import { createSpray } from '../graphics/spray.js';
 import { createRower } from '../characters/rower.js';
 import { createRider } from './rider.js';
 
@@ -106,7 +107,11 @@ export function createBoat() {
   const wake = createWake();
   const hands = [new THREE.Vector3(), new THREE.Vector3()];
   hull.add(createHull(), bench, rider.object, rower.object, ...oars);
-  group.add(hull, wake);
+  const splash = createSpray({ color: 0xbfe4ff, size: 0.22, width: 0.9 });
+  splash.points.position.z = -1.6;
+  group.add(hull, wake, splash.points);
+  let roll = 0;
+  let pitch = 0;
   let stroke = 0;
   let effort = 0;
   return {
@@ -128,7 +133,13 @@ export function createBoat() {
       rower.animate(hands, 0.12 + swing * 0.9);
       // The boat does the moving, so the archer's feet stay planted.
       rider.animate(dt, { ...pose, pace: 0 });
-      hull.rotation.x = Math.sin(stroke) * 0.012 * effort;
+      // Rides the swell, heels away from a turn and dips as it gathers or loses way.
+      const { vx = 0, vz = 0, az = 0 } = pose.motion ?? {};
+      roll = THREE.MathUtils.damp(roll, vx * 0.014, 3, dt);
+      pitch = THREE.MathUtils.damp(pitch, THREE.MathUtils.clamp(az * 0.004, -0.07, 0.07), 3, dt);
+      hull.rotation.z = roll + Math.sin(stroke * 0.43) * 0.025;
+      hull.rotation.x = pitch + Math.sin(stroke) * 0.012 * effort + Math.sin(stroke * 0.61) * 0.018;
+      splash.update(dt, Math.hypot(vx, vz) / 10);
       wake.material.opacity = effort * 0.85;
       wake.scale.x = 1 + Math.sin(stroke * 1.7) * 0.05;
     },

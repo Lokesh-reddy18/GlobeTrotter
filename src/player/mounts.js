@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { COLORS as C } from '../config/palette.js';
-import { box, builder, cylinder, glowPoints, shadowed, solid } from '../graphics/shapes.js';
+import { box, builder, cylinder, shadowed, solid } from '../graphics/shapes.js';
+import { createSpray } from '../graphics/spray.js';
 import { createHorseBody } from '../characters/horse.js';
 import { createSledDog } from '../characters/monsters.js';
 import { createRider } from './rider.js';
@@ -17,12 +18,15 @@ export function createHorse() {
   const body = new THREE.Group();
   body.add(horse.group, rider.object);
   const group = new THREE.Group();
-  group.add(body);
+  const dust = createSpray({ color: 0xf0d8b0, size: 1.1, width: 0.4, dust: true });
+  dust.points.position.z = 0.8;
+  group.add(body, dust.points);
   const seat = rider.object.position.y;
   let stride = 0;
   let sit = 0;
   let last = 0;
   let bank = 0;
+  let weight = 0;
   return {
     group,
     height: 3,
@@ -32,7 +36,12 @@ export function createHorse() {
       const bob = horse.animate(dt, pose.pace);
       body.position.y = bob;
       // The body rocks with the gallop and banks into turns.
-      body.rotation.x = Math.sin(stride + 1.2) * 0.05 * pose.pace;
+      // Along the way it faces: it digs in and rears its head when pulled up, and stretches out to start.
+      const { motion } = pose;
+      const surge = motion ? -motion.ax * Math.sin(group.rotation.y) - motion.az * Math.cos(group.rotation.y) : 0;
+      weight = THREE.MathUtils.damp(weight, THREE.MathUtils.clamp(-surge * 0.006, -0.1, 0.16), 8, dt);
+      body.rotation.x = Math.sin(stride + 1.2) * 0.05 * pose.pace + weight;
+      dust.update(dt, pose.pace + Math.max(0, weight) * 6);
       const turn = dt > 0 ? Math.atan2(Math.sin(group.rotation.y - last), Math.cos(group.rotation.y - last)) / dt : 0;
       last = group.rotation.y;
       bank = THREE.MathUtils.damp(bank, THREE.MathUtils.clamp(turn * pose.pace * 0.06, -0.2, 0.2), 6, dt);
@@ -53,7 +62,15 @@ export function createFoot() {
     group,
     height: 1.6,
     aim: (angle) => (rider.object.rotation.y = angle),
-    animate: rider.animate,
+    animate(dt, pose) {
+      // He leans into the way he is going, and further while getting up to speed.
+      const { motion, roll } = pose;
+      const upright = !motion || roll !== null;
+      const tip = (v, a) => (upright ? 0 : THREE.MathUtils.clamp(v * 0.014 + a * 0.004, -0.2, 0.2));
+      group.rotation.x = THREE.MathUtils.damp(group.rotation.x, tip(motion?.vz, motion?.az), 12, dt);
+      group.rotation.z = THREE.MathUtils.damp(group.rotation.z, -tip(motion?.vx, motion?.ax), 12, dt);
+      rider.animate(dt, pose);
+    },
   };
 }
 
@@ -102,14 +119,10 @@ export function createSled() {
     ),
     new THREE.LineBasicMaterial({ color: C.leather }),
   );
-  // Snow thrown up behind the runners.
-  const flakes = Array.from({ length: 90 }, (_, i) => ({ age: i / 90, side: i % 2 ? 1 : -1 }));
-  const spray = glowPoints(
-    flakes.flatMap(() => [0, -5, 0]),
-    0xeaf6ff,
-    0.35,
-  );
-  group.add(body, rider.object, traces, spray);
+  const snow = createSpray({ color: 0xeaf6ff, size: 0.35, width: 0.55 });
+  snow.points.position.z = 1.2;
+  group.add(body, rider.object, traces, snow.points);
+  let pitch = 0;
   let time = 0;
   return {
     group,
@@ -120,22 +133,14 @@ export function createSled() {
       // The musher leans into each turn and rides out the bumps.
       const turn = group.rotation.y;
       body.rotation.z = turn * 0.5;
+      // Nose up as the dogs take the strain, nose down as it drags to a halt.
+      pitch = THREE.MathUtils.damp(pitch, THREE.MathUtils.clamp(-(pose.motion?.az ?? 0) * 0.006, -0.08, 0.08), 6, dt);
+      body.rotation.x = rider.object.rotation.x = pitch;
       rider.object.rotation.z = turn * 1.4;
       rider.object.position.y = 0.12 + Math.abs(Math.sin(time * 11)) * 0.035;
       rider.animate(dt, { ...pose, pace: 0 });
       for (const dog of dogs) dog.animate(time + dog.offset);
-      const at = spray.geometry.attributes.position;
-      flakes.forEach((flake, i) => {
-        flake.age = (flake.age + dt * 2.2) % 1;
-        const t = flake.age;
-        at.setXYZ(
-          i,
-          flake.side * (0.55 + t * (0.4 + (i % 7) * 0.12)),
-          0.1 + Math.sin(t * Math.PI) * (0.3 + (i % 5) * 0.1),
-          1.2 + t * 4,
-        );
-      });
-      at.needsUpdate = true;
+      snow.update(dt, 1);
     },
   };
 }

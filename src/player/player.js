@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { ARROW, FOOT, HORSE, PLAYER, SLED, WEAPONS } from '../config/tuning.js';
-import { keepOffRocks } from '../core/geometry.js';
+import { createMotion, keepOffRocks } from '../core/geometry.js';
 import { createBoat } from './boat.js';
 import { createFoot, createHorse, createSled } from './mounts.js';
 
 // How long each weapon's attack animation plays.
 const SWING_TIME = { bow: 0.3, spear: 0.55, torch: 0.42, sword: 0.4 };
+const FLINCH = 0.3;
 const turnBy = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
 export function createPlayer(scene, camera, weapons) {
@@ -19,6 +20,9 @@ export function createPlayer(scene, camera, weapons) {
   const dash = new THREE.Vector2();
   const slide = new THREE.Vector2();
   const stride = new THREE.Vector2();
+  const motion = createMotion();
+  let aimed = Math.PI;
+  let hurtTime = 0;
   let level;
   let kind;
   let mount;
@@ -123,11 +127,15 @@ export function createPlayer(scene, camera, weapons) {
       slide.set(0, 0);
       stride.set(0, 0);
       mount.aim(Math.PI);
-      heading = Math.PI;
+      heading = aimed = Math.PI;
+      hurtTime = 0;
       if (!level.weapons.includes(weapon)) weapon = level.weapons[0];
       speed = cooldown = dashTime = safeTime = dashCooldown = 0;
       swing = 1;
       blocking = crouched = false;
+    },
+    flinch() {
+      hurtTime = FLINCH;
     },
     // True when an attack coming from `from` is dodged or caught on the shield.
     defend(from) {
@@ -172,7 +180,9 @@ export function createPlayer(scene, camera, weapons) {
         const nearest = targets.nearest(position);
         if (nearest) facing.set(nearest.x - position.x, nearest.z - position.z).normalize();
       }
-      mount.aim(Math.atan2(facing.x, facing.y) - mount.group.rotation.y);
+      // Only the body eases round; attacks leave along `facing` at once.
+      aimed += turnBy(aimed, Math.atan2(facing.x, facing.y)) * (1 - Math.exp(-18 * dt));
+      mount.aim(aimed - mount.group.rotation.y);
 
       cooldown -= dt;
       swing = Math.min(1, swing + dt / SWING_TIME[weapon]);
@@ -186,7 +196,10 @@ export function createPlayer(scene, camera, weapons) {
       const speedNow = onGround ? stride.length() : 0;
       const roll = onGround && dashTime > 0 ? 1 - dashTime / FOOT.dodgeTime : null;
       const travel = speedNow > 0.4 ? turnBy(Math.atan2(facing.x, facing.y), Math.atan2(stride.x, stride.y)) : 0;
+      hurtTime = Math.max(0, hurtTime - dt);
       mount.animate(dt, {
+        motion: motion(dt, position),
+        hit: Math.sin((hurtTime / FLINCH) * Math.PI),
         pace,
         speed: speedNow,
         travel,
