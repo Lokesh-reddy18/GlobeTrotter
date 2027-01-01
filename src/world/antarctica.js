@@ -1,23 +1,24 @@
 import * as THREE from 'three';
-import { builder, crag, createShard, glowPoints, shadowed, surface } from '../graphics/shapes.js';
+import { builder, createShard, glowPoints, shadowed, surface } from '../graphics/shapes.js';
+import { ICE_ROCKS, iceSurface, round, tall } from './rocks.js';
 
 const spread = THREE.MathUtils.randFloatSpread;
 const between = THREE.MathUtils.randFloat;
 
 // A jagged block of ice, lumpier toward the top.
 function berg(b, x, z, size) {
-  b.add(crag(size), 0xd6efff, [x, size * 0.35, z], [spread(0.6), spread(3), spread(0.4)], [1, between(0.7, 1.5), 1]);
-  b.add(crag(size * 0.6), 0x9fd0f0, [x + size * 0.7, size * 0.2, z + size * 0.4], [spread(1), spread(3), 0]);
-  if (size > 2)
-    b.add(crag(size * 0.55), 0xeaf7ff, [x - size * 0.2, size * 1.4, z], [0, spread(3), spread(0.3)], [0.8, 2.4, 0.8]);
+  const add = (shape, color, at, turn, [sx, sy, sz]) =>
+    b.add(shape.clone(), color, at, turn, [sx * size, sy * size, sz * size]);
+  const pick = ICE_ROCKS[Math.floor(Math.random() * ICE_ROCKS.length)];
+  add(pick, 0xd6efff, [x, size * 0.35, z], [spread(0.3), spread(6), spread(0.2)], [1, between(0.8, 1.6), 1]);
+  add(round, 0x9fd0f0, [x + size * 0.7, size * 0.2, z + size * 0.4], [spread(1), spread(6), 0], [0.6, 0.6, 0.6]);
+  if (size > 2) add(tall, 0xeaf7ff, [x - size * 0.2, size * 1.2, z], [0, spread(6), spread(0.3)], [0.5, 1.5, 0.5]);
 }
 
 // `state.scrolling` rushes the side ice past during the sled escape.
 export function createAntarctica(scene, state) {
-  const snow = surface('plaster', 0.1, 0.7);
-  const ice = surface('stone', 0.2, 0.3);
-  ice.roughness = 0.25;
-  ice.flatShading = true;
+  const snow = surface('snow', 0.12, 0.7);
+  const ice = iceSurface();
 
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(260, 240, 60, 60).rotateX(-Math.PI / 2).translate(0, 0, -50),

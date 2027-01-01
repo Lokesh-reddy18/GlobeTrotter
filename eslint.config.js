@@ -5,5 +5,5 @@ export default [
   { ignores: ['dist/', 'public/'] },
   js.configs.recommended,
   { languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: globals.browser } },
-  { files: ['test/**', '*.config.js'], languageOptions: { globals: globals.node } },
+  { files: ['test/**', 'scripts/**', '*.config.js'], languageOptions: { globals: globals.node } },
 ];

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { distance } from '../core/geometry.js';
 import { createWarningRing } from '../graphics/meshes.js';
-import { shadowed } from '../graphics/shapes.js';
+import { builder, shadowed, surface } from '../graphics/shapes.js';
 import { flat } from './shared.js';
 
 // A circular saw blade with hooked teeth, standing in the x/y plane.
@@ -41,6 +41,7 @@ export function createTraps(scene) {
   const iron = new THREE.MeshStandardMaterial({ color: 0xaeb4bd, metalness: 0.9, roughness: 0.32 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x3b3a3c, metalness: 0.75, roughness: 0.5 });
   const pit = new THREE.MeshStandardMaterial({ color: 0x140d09, roughness: 1 });
+  const masonry = surface('sandstone', 0.5, 1);
   const spikes = [
     [-8, -6],
     [8, -6],
@@ -56,7 +57,18 @@ export function createTraps(scene) {
     const rim = shadowed(new THREE.TorusGeometry(1.92, 0.11, 8, 48), dark);
     rim.rotation.x = Math.PI / 2;
     rim.position.y = 0.06;
-    base.add(hole, rim);
+    // A collar of worn blocks, each set a little differently.
+    const blocks = builder();
+    for (let k = 0; k < 18; k++) {
+      const angle = (k / 18) * Math.PI * 2;
+      blocks.add(
+        new THREE.BoxGeometry(0.7, 0.14 + Math.random() * 0.06, 0.42),
+        0xb89a74,
+        [Math.sin(angle) * 2.24, 0.05, Math.cos(angle) * 2.24],
+        [0, angle + (Math.random() - 0.5) * 0.06, 0],
+      );
+    }
+    base.add(hole, rim, shadowed(blocks.geometry(), masonry));
     // The grate the spikes come up through.
     for (let k = -3; k <= 3; k++) {
       const length = 2 * Math.sqrt(1.9 * 1.9 - (k * 0.52) ** 2);
@@ -71,7 +83,7 @@ export function createTraps(scene) {
     for (let a = -2; a <= 2; a++) {
       for (let c = -2; c <= 2; c++) {
         if (a * a + c * c > 5) continue;
-        const cone = shadowed(new THREE.ConeGeometry(0.11, 1.7, 4), iron);
+        const cone = shadowed(new THREE.ConeGeometry(0.1, 1.7, 10), iron);
         cone.position.set(a * 0.52 + 0.26, 0.85, c * 0.52 + 0.26);
         points.add(cone);
       }
@@ -98,6 +110,11 @@ export function createTraps(scene) {
       }),
     );
     disc.add(blur);
+    for (const edge of [-0.24, 0.24]) {
+      const rail = shadowed(new THREE.BoxGeometry(29, 0.07, 0.09), dark);
+      rail.position.set(0, 0.06, side * 2.5 + edge);
+      scene.add(rail);
+    }
     scene.add(disc, slot);
     return { disc, side };
   });

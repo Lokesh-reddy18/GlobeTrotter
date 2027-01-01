@@ -24,7 +24,7 @@ export function createFireball() {
 
 export function createWarningRing(radius) {
   const ring = new THREE.Mesh(
-    new THREE.RingGeometry(radius * 0.8, radius, 24),
+    new THREE.RingGeometry(radius * 0.8, radius, 56),
     new THREE.MeshBasicMaterial({ color: C.lava, transparent: true, opacity: 0.85, side: THREE.DoubleSide }),
   );
   ring.rotation.x = -Math.PI / 2;

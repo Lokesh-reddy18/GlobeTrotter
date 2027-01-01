@@ -16,6 +16,7 @@ import {
   windTime,
   windy,
 } from '../graphics/shapes.js';
+import { flat, lumpy, round } from './rocks.js';
 
 const { halfWidth, minZ, maxZ } = levelByKey('savanna').arena;
 const spread = THREE.MathUtils.randFloatSpread;
@@ -116,6 +117,27 @@ function tuft() {
   return geometry;
 }
 
+// A branch along a curve, thinning toward its end.
+function bough(points, radius) {
+  const curve = new THREE.CatmullRomCurve3(points);
+  const geometry = new THREE.TubeGeometry(curve, 10, radius, 8);
+  const p = geometry.attributes.position;
+  const v = new THREE.Vector3();
+  const centre = new THREE.Vector3();
+  for (let i = 0; i <= 10; i++) {
+    curve.getPointAt(i / 10, centre);
+    for (let k = 0; k <= 8; k++) {
+      const at = i * 9 + k;
+      v.fromBufferAttribute(p, at)
+        .sub(centre)
+        .multiplyScalar(1 - (i / 10) * 0.6)
+        .add(centre);
+      p.setXYZ(at, v.x, v.y, v.z);
+    }
+  }
+  return geometry;
+}
+
 // Earth that shades smoothly into patches of dry grass.
 function terrain() {
   const geometry = new THREE.PlaneGeometry(260, 220, 130, 110).rotateX(-Math.PI / 2).translate(0, 0, -40);
@@ -176,13 +198,36 @@ export function createSavanna(scene) {
   grass.receiveShadow = true;
 
   function acacia(x, z, size) {
-    wood.add(cylinder(0.22 * size, 0.45 * size, 3.4 * size, 6), C.woodDark, [x, 1.7 * size, z]);
-    for (const side of [-1, 1])
+    // A leaning trunk that forks into limbs reaching up into each crown.
+    const lean = spread(0.7);
+    const limb = (points, thick) =>
       wood.add(
-        cylinder(0.1 * size, 0.18 * size, 2.4 * size, 5),
+        bough(
+          points.map(([dx, dy, dz]) => new THREE.Vector3(x + dx * size, dy * size, z + dz * size)),
+          thick * size,
+        ),
         C.woodDark,
-        [x + side * 0.85 * size, 3.9 * size, z],
-        [0, 0, -side * 0.8],
+      );
+    limb(
+      [
+        [0, -0.2, 0],
+        [lean * 0.3, 1.4, 0],
+        [lean, 2.8, 0],
+      ],
+      0.42,
+    );
+    for (const [dx, dy] of [
+      [-1.7, 4.7],
+      [1.6, 5],
+      [0, 5.5],
+    ])
+      limb(
+        [
+          [lean, 2.7, 0],
+          [dx * 0.4 + lean * 0.5, dy - 1.1, spread(0.5)],
+          [dx, dy, spread(0.8)],
+        ],
+        0.2,
       );
     for (const [dx, dy, r] of [
       [-1.7, 4.7, 2],
@@ -209,11 +254,13 @@ export function createSavanna(scene) {
   for (let z = -60; z <= 28; z += 9) {
     for (const side of [-1, 1]) {
       acacia(side * (halfWidth + between(4, 16)), z + spread(5), between(0.8, 1.4));
+      const size = between(0.7, 1.8);
       props.add(
-        boulder(between(0.7, 1.8)),
+        (z % 2 ? round : lumpy).clone(),
         C.stoneDark,
-        [side * (halfWidth + between(2.5, 8)), 0.4, z + spread(8)],
-        [spread(1), spread(3), 0],
+        [side * (halfWidth + between(2.5, 8)), size * 0.2, z + spread(8)],
+        [spread(0.3), spread(3), 0],
+        [size, size, size],
       );
     }
   }
@@ -255,13 +302,13 @@ export function createSavanna(scene) {
 
   // Boulders inside the arena: cover to sneak behind, and what stops the rhino.
   for (const { x, z, r } of ROCKS) {
-    props.add(boulder(r), C.stoneDark, [x, r * 0.35, z], [0, x, 0]);
-    props.add(boulder(r * 0.5), C.stone, [x + r * 0.8, r * 0.15, z + r * 0.5]);
+    props.add(round.clone(), C.stoneDark, [x, r * 0.35, z], [0, x, 0], [r * 1.05, r * 1.4, r * 1.05]);
+    props.add(flat.clone(), C.stone, [x + r * 0.8, r * 0.1, z + r * 0.5], [0, z, 0], [r * 0.6, r * 0.6, r * 0.6]);
   }
 
   // The meteor crater.
   props.add(new THREE.TorusGeometry(7, 1.6, 10, 40), C.rock, [14, 0.2, -52], [Math.PI / 2, 0, 0]);
-  props.add(boulder(3.2), C.rock, [14, 1.2, -52]);
+  props.add(lumpy.clone(), C.rock, [14, 1.2, -52], [0, 1, 0], [3.4, 3.4, 3.4]);
   for (let i = 0; i < 7; i++)
     lit.add(
       box(0.25, 0.1, 4),
@@ -291,7 +338,7 @@ export function createSavanna(scene) {
     pond,
     grass,
     foliage,
-    shadowed(props.geometry(), surface('stone', 0.4, 1.5)),
+    shadowed(props.geometry(), surface('rock', 0.3, 1.5)),
     pebbles,
     shadowed(wood.geometry(), surface('bark', 0.7, 0)),
     new THREE.Mesh(lit.geometry(), glowing()),

@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import { iceSurface, lumpy, rockGeometry } from '../world/rocks.js';
 import { YETI } from '../config/tuning.js';
 import { createYeti } from '../characters/people.js';
 import { distance } from '../core/geometry.js';
-import { rock, discard } from '../graphics/shapes.js';
+import { discard } from '../graphics/shapes.js';
 import { createReward } from './reward.js';
 
 const ICE = 0xcdeeff;
@@ -10,12 +11,7 @@ const ICE = 0xcdeeff;
 // Same interface as guardian.js.
 export function createYetiBoss(scene, sound, effects, attacks) {
   let boss = null;
-  const iceMaterial = new THREE.MeshStandardMaterial({
-    color: ICE,
-    emissive: 0x335577,
-    roughness: 0.2,
-    flatShading: true,
-  });
+  const iceMaterial = iceSurface();
   const fighting = () => boss?.state === 'fighting';
 
   return {
@@ -96,7 +92,7 @@ export function createYetiBoss(scene, sound, effects, attacks) {
         attacks.shockwave({ at: p, reach: 14, speed: 13, damage: YETI.stampDamage, color: ICE });
         return;
       }
-      const chunk = new THREE.Mesh(rock(0.9, 1), iceMaterial);
+      const chunk = new THREE.Mesh(rockGeometry(lumpy, 0xcfeaff, 1.1), iceMaterial);
       attacks.blast({
         at: player.clone(),
         from: p.clone().setY(5),

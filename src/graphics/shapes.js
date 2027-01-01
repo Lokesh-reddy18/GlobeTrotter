@@ -77,6 +77,12 @@ export function surface(file, repeat, relief = 0.8) {
           + texture2D(grain, vAt.xz * repeat).rgb * face.y
           + texture2D(grain, vAt.xy * repeat).rgb * face.z);`,
         )
+        // Darker grain is a little smoother, so light catches the surface unevenly.
+        .replace(
+          '#include <roughnessmap_fragment>',
+          `#include <roughnessmap_fragment>
+        roughnessFactor *= clamp(0.55 + 0.6 * dot(diffuseColor.rgb, vec3(0.33)) / max(dot(vColor.rgb, vec3(0.33)), 0.01), 0.75, 1.15);`,
+        )
         .replace(
           '#include <normal_fragment_maps>',
           relief

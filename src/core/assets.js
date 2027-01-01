@@ -47,6 +47,20 @@ function prepare(root) {
 export const loadFbx = (file, materialFor) => tracked(readFbx(file, materialFor));
 export const loadJson = (file) => tracked(readJson(file));
 export const loadGlb = (file) => tracked(readGlb(file));
+export const loadRock = (file) => tracked(readRock(file));
+
+// The small format written by scripts/build-rocks.mjs.
+async function readRock(file) {
+  const response = await fetch(url(file));
+  if (!response.ok) throw new Error(`${file}: ${response.status}`);
+  const data = await response.arrayBuffer();
+  const [vertices, indices] = new Uint32Array(data, 0, 2);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(data, 8, vertices * 3), 3));
+  geometry.setIndex(new THREE.BufferAttribute(new Uint16Array(data, 8 + vertices * 12, indices), 1));
+  geometry.computeVertexNormals();
+  return geometry;
+}
 
 async function readFbx(file, materialFor) {
   const manager = new THREE.LoadingManager();

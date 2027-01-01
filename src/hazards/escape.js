@@ -1,17 +1,13 @@
 import * as THREE from 'three';
 import { distance } from '../core/geometry.js';
-import { crag, shadowed, discard } from '../graphics/shapes.js';
-import { basic, flat } from './shared.js';
+import { shadowed, discard } from '../graphics/shapes.js';
+import { ICE_ROCKS, iceSurface, rockGeometry } from '../world/rocks.js';
+import { basic, flat, ragged } from './shared.js';
 
 // The sled escape: the sled stays near the middle while ice and rubble rush past it.
 export function createEscape(scene) {
   const SPEED = 15;
-  const ice = new THREE.MeshStandardMaterial({
-    color: 0xbfe6ff,
-    roughness: 0.25,
-    emissive: 0x16334a,
-    flatShading: true,
-  });
+  const ice = iceSurface();
   const water = basic(0x06283c, 0.95);
   let obstacles = [];
   let wait = 1;
@@ -24,7 +20,8 @@ export function createEscape(scene) {
         wait = 0.75;
         const hole = Math.random() < 0.5;
         const radius = THREE.MathUtils.randFloat(1.1, 1.9);
-        const mesh = hole ? flat(new THREE.CircleGeometry(radius, 9), water) : shadowed(crag(radius), ice);
+        const shape = ICE_ROCKS[Math.floor(Math.random() * ICE_ROCKS.length)];
+        const mesh = hole ? flat(ragged(radius), water) : shadowed(rockGeometry(shape, 0xcfeaff, radius), ice);
         mesh.position.set(THREE.MathUtils.randFloatSpread(20), hole ? 0.12 : radius * 0.4, -60);
         scene.add(mesh);
         obstacles.push({ mesh, radius, hole, struck: false });

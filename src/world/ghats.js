@@ -157,6 +157,8 @@ export function createGhats(scene) {
           stepTop(i) - height / 2,
           -64 + n * 8,
         ]);
+        // The river's tide mark on the lowest step.
+        if (i === 0) stone.add(box(0.06, 0.22, 7.96), 0x4a4232, [side * (stepX(0) - 0.62), 0.11, -64 + n * 8]);
         stone.add(box(0.2, 0.08, 7.96), C.sand, [side * (stepX(i) - 0.55), stepTop(i) + 0.04, -64 + n * 8]);
       }
     }
@@ -223,7 +225,7 @@ export function createGhats(scene) {
 
   const walls = shadowed(plaster.geometry(), surface('plaster', 0.22, 0.6));
   const panes = new THREE.Mesh(lit.geometry(), glowing());
-  scene.add(shadowed(stone.geometry(), surface('stone', 0.3)), walls, panes);
+  scene.add(shadowed(stone.geometry(), surface('masonry', 0.2, 1)), walls, panes);
   scene.add(glowPoints(diyas, C.flame, 1.1), glowPoints(lamps, C.saffron, 4.5));
 
   return {

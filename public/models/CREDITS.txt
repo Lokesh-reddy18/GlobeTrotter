@@ -10,3 +10,5 @@ heroes/mandakini.fbx, mandakini-body.jpg, mandakini-head.jpg, mandakini-hair.png
 ../../src/characters/clips.json: attack, guard and roll poses converted from the Universal Animation Library 1 and 2 by Quaternius (https://quaternius.com), CC0.
 animals/lion.glb, rhino.glb: by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0.
 heroes/rudhra.fbx, body.jpg, head.jpg: Microsoft Rocketbox Male_Adult_17, MIT License.
+rocks/*.bin: Poly Haven (https://polyhaven.com) rock_07, rock_09, namaqualand_boulder_04, moon_rock_04, CC0. Shape only, simplified by scripts/build-rocks.mjs.
+../textures/snow*, sand*, sandstone*, rock*, masonry*.jpg: Poly Haven snow_02, sand_01, sandstone_blocks_08, rock_face_03, old_sandstone_02, CC0. Toned down here.

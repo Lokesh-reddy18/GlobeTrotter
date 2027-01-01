@@ -11,6 +11,6 @@ export function createTerrace(scene) {
     }
   }
   b.add(new THREE.TorusGeometry(9, 0.18, 8, 64), C.red, [0, 0.08, 0], [Math.PI / 2, 0, 0], [1, 1, 0.2]);
-  scene.add(shadowed(b.geometry(), surface('stone', 0.3)));
+  scene.add(shadowed(b.geometry(), surface('masonry', 0.2, 1)));
   return { update() {} };
 }
