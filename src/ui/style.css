@@ -236,3 +236,10 @@ button:focus-visible {
   opacity: 0;
   background: radial-gradient(transparent 45%, #a4160acc);
 }
+
+#vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 55%, rgb(10 5 20 / 45%) 100%);
+}

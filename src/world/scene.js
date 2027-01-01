@@ -1,7 +1,12 @@
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { COLORS as C } from '../config/palette.js';
 import { glow } from '../graphics/shapes.js';
+
+const SUN = new THREE.Vector3(-24, 22, -10);
 
 const MOODS = {
   dusk: {
@@ -12,6 +17,8 @@ const MOODS = {
     above: 0xffc9a0,
     below: 0x3a2a55,
     exposure: 1,
+    fill: 1,
+    bloom: [0.45, 0.85],
   },
   ice: {
     fog: 0x8fa9c8,
@@ -21,6 +28,8 @@ const MOODS = {
     above: 0xbcd8ff,
     below: 0x35506e,
     exposure: 0.72,
+    fill: 0.7,
+    bloom: [0.25, 1.1],
   },
   noon: {
     fog: 0xd9b48c,
@@ -29,7 +38,9 @@ const MOODS = {
     sunPower: 2.6,
     above: 0xffe8c8,
     below: 0x6a5040,
-    exposure: 0.7,
+    exposure: 0.78,
+    fill: 0.8,
+    bloom: [0.3, 1.05],
   },
 };
 
@@ -70,20 +81,43 @@ function createSky() {
   return sky;
 }
 
+// Surfaces are lit and reflect from the level's own sky, ground bounce and sun.
+function bakeEnvironment(pmrem, mood) {
+  const geometry = new THREE.SphereGeometry(200, 24, 48);
+  paintSky(geometry, mood.sky);
+  const { position, color } = geometry.attributes;
+  const ground = new THREE.Color(mood.below);
+  for (let i = 0; i < position.count; i++) if (position.getY(i) < 0) color.setXYZ(i, ...ground.toArray());
+  const world = new THREE.Scene();
+  world.add(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+  const disc = new THREE.Mesh(
+    new THREE.SphereGeometry(12),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(mood.sun).multiplyScalar(mood.sunPower * 3) }),
+  );
+  disc.position.copy(SUN).setLength(150);
+  world.add(disc);
+  const { texture } = pmrem.fromScene(world, 0, 1, 300);
+  for (const mesh of world.children) {
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+  }
+  return texture;
+}
+
 export function createScene(canvas) {
   const touch = matchMedia('(pointer: coarse)').matches;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  const renderer = new THREE.WebGLRenderer({ canvas });
   renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  // Filmic tone curve plus soft light from all round: highlights roll off and metal has something to reflect.
+  // Filmic tone curve, so highlights roll off.
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(C.fog, 40, 115);
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.2;
+  const environments = new Map();
+  scene.environmentIntensity = 0.45;
   const sky = createSky();
   scene.add(sky);
 
@@ -91,25 +125,42 @@ export function createScene(canvas) {
 
   const ambient = new THREE.HemisphereLight(0xffc9a0, 0x3a2a55, 1.2);
   scene.add(ambient);
+  // The sun is behind the fight, so without this everyone facing the camera is a silhouette.
+  const front = new THREE.DirectionalLight(0xffc9a0, 1.1);
+  front.position.set(8, 10, 20);
+  scene.add(front);
   const sun = new THREE.DirectionalLight(0xffa05c, 2.3);
-  sun.position.set(-24, 22, -10);
+  sun.position.copy(SUN);
   sun.castShadow = true;
   sun.shadow.mapSize.setScalar(touch ? 1024 : 2048);
   sun.shadow.radius = 4;
   sun.shadow.bias = -0.001;
   Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 28, bottom: -28, near: 1, far: 100 });
   scene.add(sun, sun.target);
-  const sunOffset = sun.position.clone();
+
+  // Multisampled, because the canvas's own antialiasing does not reach an off-screen render.
+  const composer = new EffectComposer(
+    renderer,
+    new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }),
+  );
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.4, 0.4, 0.9);
+  // Too costly for a phone's GPU.
+  bloom.enabled = !touch;
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
 
   let zoom = 1;
   let follow = 0.5;
   function resize() {
     renderer.setSize(window.innerWidth, window.innerHeight, false);
+    composer.setPixelRatio(renderer.getPixelRatio());
+    composer.setSize(window.innerWidth, window.innerHeight);
     camera.aspect = window.innerWidth / window.innerHeight;
     // Portrait screens are narrow, so widen the lens, follow the boat sideways and thin the fog.
     const portrait = camera.aspect < 1;
     camera.fov = portrait ? 70 : 55;
-    zoom = portrait ? 1.05 : 1;
+    zoom = portrait ? 1.05 : 0.86;
     follow = portrait ? 0.85 : 0.5;
     scene.fog.far = portrait ? 150 : 115;
     camera.updateProjectionMatrix();
@@ -131,6 +182,12 @@ export function createScene(canvas) {
       sun.intensity = mood.sunPower;
       ambient.color.set(mood.above);
       ambient.groundColor.set(mood.below);
+      ambient.intensity = mood.fill;
+      front.color.set(mood.above);
+      bloom.strength = mood.bloom[0];
+      bloom.threshold = mood.bloom[1];
+      if (!environments.has(name)) environments.set(name, bakeEnvironment(pmrem, mood));
+      scene.environment = environments.get(name);
     },
     // Close-up for story scenes.
     look(position, target) {
@@ -145,7 +202,7 @@ export function createScene(canvas) {
     follow(player, riding, close) {
       // Shadows are sharpest in a small box, so the box travels with the player.
       sun.target.position.set(player.x, 0, player.z - 6);
-      sun.position.copy(sun.target.position).add(sunOffset);
+      sun.position.copy(sun.target.position).add(SUN);
       const x = player.x * (riding || close ? 0.95 : follow);
       const z = player.z * (riding || close ? 1 : player.z > 0 ? 0.8 : 0.5);
       // On foot the fighting is close up, so the camera comes in.
@@ -154,6 +211,6 @@ export function createScene(canvas) {
       camera.lookAt(x, 1, z - 9 * near);
       sky.position.copy(camera.position);
     },
-    render: () => renderer.render(scene, camera),
+    render: () => composer.render(),
   };
 }
