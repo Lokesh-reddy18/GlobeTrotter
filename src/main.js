@@ -156,7 +156,7 @@ function startWave() {
 
 // Wolves come from behind the sled, one at a time.
 function spawnWolf() {
-  const behind = { mount: 'foot', arena: { halfWidth: 11, minZ: 22, maxZ: 24 } };
+  const behind = { mount: 'foot', scroll: 8, arena: { halfWidth: 11, minZ: 22, maxZ: 24 } };
   enemies.startWave({ ...level.escape.wolf, count: 1, specialEvery: 0 }, 0, stage.enemies, behind);
 }
 

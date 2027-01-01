@@ -3,7 +3,7 @@ import { createVulture } from '../characters/monsters.js';
 // Distant birds wheeling over the horizon.
 export function createFlock(scene) {
   const birds = Array.from({ length: 7 }, (_, i) => {
-    const bird = createVulture(i % 3 ? 'Glide' : 'Fly');
+    const bird = createVulture();
     bird.group.scale.setScalar(0.6 + (i % 3) * 0.1);
     scene.add(bird.group);
     return bird;

@@ -4,6 +4,7 @@ import { createSpearMesh, createWarningRing } from '../graphics/meshes.js';
 import { COLORS } from '../config/palette.js';
 import { glow, discard } from '../graphics/shapes.js';
 import { distance, inSweep, keepOffRocks } from '../core/geometry.js';
+import { turnToward } from '../characters/gait.js';
 
 const RISE_TIME = 1.2;
 
@@ -64,7 +65,7 @@ export function createEnemies(scene, sound, effects) {
     if (enemy.dive) discard(enemy.dive.ring);
     enemy.model.flash(false);
     enemy.model.group.rotation.order = 'YXZ';
-    fallen.push({ ...enemy, age: 0 });
+    fallen.push({ ...enemy, age: 0, clock: enemy.age, dies: enemy.model.die?.() ?? 0 });
   };
   const removeShot = (i) => {
     discard(shots[i].mesh);
@@ -82,6 +83,7 @@ export function createEnemies(scene, sound, effects) {
       spawnPoint(player, arena, level.stealth ? arena.minZ : arena.minZ - (arena.radius ? 0 : 8)),
     );
     model.group.position.y = -3;
+    model.group.rotation.y = Math.atan2(player.x - model.group.position.x, player.z - model.group.position.z);
     scene.add(model.group);
     live.push({
       model,
@@ -186,7 +188,7 @@ export function createEnemies(scene, sound, effects) {
 
     if (enemy.windup > 0) {
       enemy.windup -= dt;
-      if (ranged) enemy.model.group.rotation.y = Math.atan2(dx, dz);
+      if (ranged) turnToward(enemy.model.group, Math.atan2(dx, dz), dt);
       if (enemy.windup <= 0) {
         enemy.recover = RECOVER;
         if (ranged) shoot(p, player, enemy.config.damage);
@@ -194,7 +196,7 @@ export function createEnemies(scene, sound, effects) {
       }
       return;
     }
-    enemy.model.group.rotation.y = Math.atan2(dx, dz);
+    turnToward(enemy.model.group, Math.atan2(dx, dz), dt);
     // Shooters would otherwise hang back beyond the far edge, out of reach of a hand weapon.
     const outside = p.z < level.arena.minZ || Math.abs(p.x) > level.arena.halfWidth;
     if (range > reach || (outside && range > 2)) {
@@ -206,7 +208,10 @@ export function createEnemies(scene, sound, effects) {
     enemy.cooldown = ranged ? 2.4 : look.shields ? 2.1 : 1.2;
     // Shooters always show their wind-up; only shielded foes do for a close blow.
     if (ranged || look.shields) enemy.windup = WINDUP;
-    else ctx.hurt(enemy.config.damage, p);
+    else {
+      enemy.recover = RECOVER;
+      ctx.hurt(enemy.config.damage, p);
+    }
   }
 
   function wanderAbout(enemy, dt) {
@@ -220,7 +225,7 @@ export function createEnemies(scene, sound, effects) {
       p.x += Math.cos(enemy.wander) * 0.7 * dt;
       p.z += Math.sin(enemy.wander) * 0.7 * dt;
     }
-    enemy.model.group.rotation.y = Math.atan2(Math.cos(enemy.wander), Math.sin(enemy.wander));
+    turnToward(enemy.model.group, Math.atan2(Math.cos(enemy.wander), Math.sin(enemy.wander)), dt);
   }
 
   return {
@@ -280,10 +285,14 @@ export function createEnemies(scene, sound, effects) {
         body.age += dt;
         group.position.addScaledVector(body.knock, dt);
         body.knock.multiplyScalar(Math.exp(-4 * dt));
-        const t = body.age / FALL_TIME;
-        group.rotation.x = -Math.min(1, t * t * 2.5) * (Math.PI / 2);
+        // Those with a death clip fall by it; the rest topple.
+        const lasts = body.dies ? body.dies + 0.6 : FALL_TIME;
+        const t = body.age / lasts;
+        if (body.dies) body.model.animate(body.clock + body.age);
+        else group.rotation.x = -Math.min(1, t * t * 2.5) * (Math.PI / 2);
         // Flyers drop; everyone sinks away at the end.
-        group.position.y = t < 0.65 ? Math.max(0.2, group.position.y - dt * 12) : group.position.y - dt * 2.5;
+        const floor = body.dies ? 0 : 0.2;
+        group.position.y = t < 0.7 ? Math.max(floor, group.position.y - dt * 12) : group.position.y - dt * 2.5;
         if (t < 1) continue;
         release(body);
         fallen.splice(i, 1);
@@ -301,7 +310,7 @@ export function createEnemies(scene, sound, effects) {
         let attack = 0;
         if (enemy.windup > 0) attack = (1 - enemy.windup / WINDUP) * 0.5;
         else if (enemy.recover > 0) attack = 1 - (enemy.recover / RECOVER) * 0.5;
-        enemy.model.animate(enemy.age * (enemy.alert ? 1 : 0.35), attack);
+        enemy.model.animate(enemy.age, attack, level.scroll);
         if (enemy.age < RISE_TIME) {
           p.y = standing() ? 0 : -3 * (1 - enemy.age / RISE_TIME);
           continue;
@@ -317,7 +326,7 @@ export function createEnemies(scene, sound, effects) {
           }
         }
         if (enemy.type === 'diver') {
-          enemy.model.group.rotation.y = Math.atan2(player.x - p.x, player.z - p.z);
+          turnToward(enemy.model.group, Math.atan2(player.x - p.x, player.z - p.z), dt, 5);
           fly(enemy, dt, player, ctx);
           continue;
         }

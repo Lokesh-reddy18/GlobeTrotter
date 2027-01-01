@@ -2,16 +2,17 @@ import * as THREE from 'three';
 import { findBone } from '../core/assets.js';
 import clips from './clips.json';
 import { aimBone } from './motion.js';
+import { createGait, STRIDE } from './gait.js';
 import { COLORS as C } from '../config/palette.js';
 import { builder, glow, shadowed, solid } from '../graphics/shapes.js';
-import { instance, knight, mandakini, playClip, spearman, wizard, yeti } from './library.js';
+import { instance, knight, mandakini, spearman, wizard, yeti } from './library.js';
 
 // A walking figure with an optional weapon that follows its right hand, swung along a captured clip.
-function humanoid(source, height, { tint, weapon, strike, thrown, clip = 'walk', rate = 1, flash = 0x8a2c10 } = {}) {
+function humanoid(source, height, stride, { tint, weapon, strike, thrown, flash = 0x8a2c10 } = {}) {
   const body = instance(source.scene, height, tint);
   const group = new THREE.Group();
   group.add(body.model);
-  const mixer = playClip(body.model, source.animations, clip);
+  const gait = createGait(body.model, group, source.animations, stride);
   const limbs =
     strike &&
     ['RightArm', 'RightForeArm', 'RightHand', 'LeftArm', 'LeftForeArm', 'LeftHand'].map((name) =>
@@ -24,8 +25,8 @@ function humanoid(source, height, { tint, weapon, strike, thrown, clip = 'walk',
   return {
     group,
     // `attack` runs 0 → 1 through a blow, landing about halfway.
-    animate(time, attack = 0) {
-      mixer.setTime(time * rate);
+    animate(time, attack = 0, drift = 0) {
+      gait.step(time, drift);
       if (!weapon) return;
       let frame = null;
       if (attack > 0) {
@@ -42,6 +43,7 @@ function humanoid(source, height, { tint, weapon, strike, thrown, clip = 'walk',
       if (frame) weapon.quaternion.setFromUnitVectors(up, grip.set(...frame.grip).normalize());
       else weapon.rotation.set(0.5, 0, 0);
     },
+    die: gait.die,
     flash: body.flash(flash),
     dispose: body.dispose,
   };
@@ -55,18 +57,18 @@ function blade(length, color) {
 }
 
 export const createGladiator = () =>
-  humanoid(knight, 2.4, { tint: 0xd8b090, weapon: blade(1.1, 0xe8ecf0), strike: clips.slash1 });
+  humanoid(knight, 2.4, STRIDE.knight, { tint: 0xd8b090, weapon: blade(1.1, 0xe8ecf0), strike: clips.slash1 });
 
 export const createSpearThrower = () =>
-  humanoid(spearman, 2.3, { weapon: blade(1.6, C.wood), strike: clips.throw, thrown: true });
+  humanoid(spearman, 2.3, STRIDE.spearman, { weapon: blade(1.6, C.wood), strike: clips.throw, thrown: true });
 
 export function createYeti() {
   // A dim warm glow: it stays on while the ice armour is melted.
-  return humanoid(yeti, 5.6, { tint: 0xe8f2ff, rate: 0.8, flash: 0x6a2408 });
+  return humanoid(yeti, 5.6, STRIDE.yeti, { tint: 0xe8f2ff, flash: 0x6a2408 });
 }
 
 export function createSorcerer(height) {
-  const figure = humanoid(wizard, height, { tint: 0x8a4050, rate: 0.5 });
+  const figure = humanoid(wizard, height, STRIDE.wizard, { tint: 0x8a4050 });
   const staff = builder();
   staff.add(new THREE.CylinderGeometry(0.06, 0.08, height * 0.95, 8), C.woodDark, [0, height * 0.48, 0]);
   const rod = shadowed(staff.geometry(), solid());

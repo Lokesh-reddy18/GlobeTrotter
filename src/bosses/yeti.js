@@ -81,8 +81,8 @@ export function createYetiBoss(scene, sound, effects, attacks) {
       }
       const range = distance(p, player);
       group.rotation.y = Math.atan2(player.x - p.x, player.z - p.z);
+      boss.time += dt;
       if (range > 3.5 && boss.pose <= 0) {
-        boss.time += dt;
         p.x += Math.sin(group.rotation.y) * YETI.speed * dt;
         p.z += Math.cos(group.rotation.y) * YETI.speed * dt;
       }
